@@ -135,7 +135,7 @@ function renderPage(page) {
 </main>
 <footer class="site-foot">
   <p><a class="btn btn-sm" href="${site.playUrl}">Get How Long Now on Google Play</a></p>
-  <nav><a href="/">Home</a><a href="/how-it-works">How it works</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a></nav>
+  <nav><a href="/">Home</a><a href="/how-it-works">How it works</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/delete-data">Delete your data</a><a href="/contact">Contact</a></nav>
   <p class="fine">Made by <a href="https://linktr.ee/titas_tales">${esc(site.author.name)}</a>. ${esc(site.name)} is an independent app, not affiliated with Google.</p>
 </footer>
 </body>

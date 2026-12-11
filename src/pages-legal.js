@@ -78,7 +78,7 @@ module.exports = [
       { t: "ul", v: [
         "<strong>Turn analytics off.</strong> In the app, open Settings and set Usage analytics to Off. From then on nothing is sent to Firebase Analytics, and your stats keep working on your phone.",
         "<strong>Uninstall.</strong> This deletes everything on your phone and stops all collection.",
-        "<strong>Ask me.</strong> If you want to know what has been recorded, or want it deleted, email me and I will do what I can. Because the data is not linked to you, I may need your Firebase app instance identifier to find anything at all."
+        "<strong>Ask me to delete it.</strong> See <a href=\"/delete-data\">Delete your data</a> for the steps, and for what is deleted and what is kept."
       ]},
 
       { t: "h2", v: "Children" },
@@ -89,6 +89,44 @@ module.exports = [
 
       { t: "h2", v: "Contact" },
       { t: "p", v: "Questions about any of this: <a href=\"mailto:titandras@gmail.com\">titandras@gmail.com</a>." }
+    ]
+  },
+
+  {
+    slug: "delete-data",
+    searchTitle: "Delete your How Long Now data",
+    description:
+      "How to delete the data How Long Now keeps on your phone, how to ask for its analytics data to be deleted, and what is deleted or kept.",
+    updated: "11 December 2026",
+    hero: {
+      heading: "Delete your data",
+      sub: "How Long Now, by Andrea Bolognese. There is no account to close, so this is all it takes."
+    },
+    body: [
+      { t: "h2", v: "1. Data on your phone" },
+      { t: "p", v: "Your monitored apps, sessions, reasons, reflections and settings only exist on your phone. To delete all of it, do either of these:" },
+      { t: "ul", v: [
+        "Uninstall How Long Now.",
+        "Or open Android Settings, then Apps, then How Long Now, then Storage, and tap Clear storage."
+      ]},
+      { t: "p", v: "Both delete everything straight away. There is no copy on any server." },
+
+      { t: "h2", v: "2. Usage analytics sent to Google Firebase" },
+      { t: "p", v: "To stop anything more being sent, open the app, go to Settings and set Usage analytics to Off, or uninstall the app." },
+      { t: "p", v: "To ask for analytics that were already sent to be deleted:" },
+      { t: "ul", v: [
+        "Email <a href=\"mailto:titandras@gmail.com?subject=Delete%20my%20How%20Long%20Now%20data\">titandras@gmail.com</a> with the subject \"Delete my How Long Now data\".",
+        "Include your phone model and roughly when you installed the app. Analytics are not linked to your name or email, so these details are how I look for your records.",
+        "I will reply within 30 days to confirm what was found and deleted."
+      ]},
+
+      { t: "h2", v: "What is deleted and what is kept" },
+      { t: "ul", v: [
+        "<strong>Deleted:</strong> every analytics event and user property I can match to your app instance, from Google Analytics, from the BigQuery export, and from my own backup copy.",
+        "<strong>Kept:</strong> totals that were already worked out across all users, such as how many people completed setup in a given week. These cannot be traced back to you.",
+        "<strong>Nothing else is held:</strong> there is no account, name, email address or advertising ID to delete."
+      ]},
+      { t: "p", v: "More detail on what is collected is on the <a href=\"/privacy\">privacy page</a>." }
     ]
   },
 
