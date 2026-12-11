@@ -11,7 +11,12 @@ const warnings = [];
 
 const esc = (s) => String(s).replace(/&(?!#?\w+;)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const abs = (p) => site.url + (p.startsWith("/") ? p : "/" + p);
-const pageUrl = (slug) => (slug ? `${site.url}/${slug}` : `${site.url}/`);
+const pageUrl = (slug) => (slug ? `${site.url}/${slug}/` : `${site.url}/`);
+// GitHub Pages serves /slug/index.html and 301-redirects /slug to /slug/, so every internal link,
+// canonical and sitemap entry uses the trailing slash to avoid redirect hops for crawlers.
+const SLUGS = pages.map((p) => p.slug).filter(Boolean);
+const slashLinks = (html) => html.replace(new RegExp(`href="/(${SLUGS.join("|")})"`, "g"), 'href="/$1/"');
+const playLink = (medium) => `${site.playUrl}&amp;referrer=${encodeURIComponent(`utm_source=howlongnow.app&utm_medium=${medium}`)}`;
 
 function jsonLd(page) {
   const org = {
@@ -36,6 +41,24 @@ function jsonLd(page) {
     publisher: { "@id": `${site.url}/#org` }
   };
   const graph = [org, web];
+  if (!page.slug) {
+    graph.push({
+      "@type": "MobileApplication",
+      "@id": `${site.url}/#app`,
+      name: site.name,
+      alternateName: `${site.name}: ${site.tagline}`,
+      description: site.description,
+      operatingSystem: "Android",
+      applicationCategory: "HealthApplication",
+      url: `${site.url}/`,
+      downloadUrl: site.playUrl,
+      installUrl: site.playUrl,
+      image: `${site.url}/img/feature.jpg`,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+      author: { "@id": `${site.url}/#org` },
+      publisher: { "@id": `${site.url}/#org` }
+    });
+  }
   if (page.slug) {
     graph.push({
       "@type": "Article",
@@ -126,7 +149,7 @@ function renderPage(page) {
   <section class="hero">
     <h1>${esc(page.hero.heading)}</h1>
     ${page.hero.sub ? `<p class="lede">${page.hero.sub}</p>` : ""}
-    ${page.hero.cta ? `<a class="btn" href="${site.playUrl}">${esc(page.hero.cta)}</a>` : ""}
+    ${page.hero.cta ? `<a class="btn" href="${playLink("hero")}">${esc(page.hero.cta)}</a>` : ""}
     ${page.updated ? `<p class="updated">Last updated ${esc(page.updated)}</p>` : ""}
   </section>
   <section class="prose">
@@ -134,7 +157,7 @@ function renderPage(page) {
   </section>
 </main>
 <footer class="site-foot">
-  <p><a class="btn btn-sm" href="${site.playUrl}">Get How Long Now on Google Play</a></p>
+  <p><a class="btn btn-sm" href="${playLink("footer")}">Get How Long Now on Google Play</a></p>
   <nav><a href="/">Home</a><a href="/how-it-works">How it works</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/delete-data">Delete your data</a><a href="/contact">Contact</a></nav>
   <p class="fine">Made by <a href="https://linktr.ee/titas_tales">${esc(site.author.name)}</a>. ${esc(site.name)} is an independent app, not affiliated with Google.</p>
 </footer>
@@ -150,7 +173,7 @@ fs.mkdirSync(OUT, { recursive: true });
 for (const page of pages) {
   const dir = page.slug ? path.join(OUT, page.slug) : OUT;
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, "index.html"), renderPage(page));
+  fs.writeFileSync(path.join(dir, "index.html"), slashLinks(renderPage(page)));
 }
 
 // static assets
