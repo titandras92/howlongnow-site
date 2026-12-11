@@ -65,14 +65,14 @@ module.exports = [
       { t: "ul", v: [
         "<strong>Usage access.</strong> To detect which app has come to the foreground, so the pause appears at the right moment, and to read how long you used your monitored apps.",
         "<strong>Display over other apps.</strong> To draw the pause screen and the thin session bar on top of the app you are using.",
-        "<strong>Accessibility service, Hard Mode only.</strong> To detect when a monitored app opens, and to close it when your session expires.",
-        "<strong>Foreground service.</strong> To keep monitoring running in Soft Mode. This is the persistent notification you can see.",
+        "<strong>Accessibility service.</strong> Required for Hard Mode, optional in Soft Mode. It detects when a monitored app opens, and in Hard Mode it closes the app when your session expires. In Soft Mode, if you turn it on, it does the detection instead of usage access.",
+        "<strong>Foreground service.</strong> To keep monitoring running in Soft Mode when the accessibility service is off. This is the persistent notification you can see.",
         "<strong>Run at startup.</strong> To start monitoring again after your phone restarts.",
         "<strong>Notifications.</strong> For the daily and weekly summaries, a notice if your pauses have stopped working, a one time check-in question after you install, and occasional update notices."
       ]},
 
       { t: "h2", v: "About the accessibility service" },
-      { t: "p", v: "Android shows a strong warning when you enable any accessibility service, and it is right to. Here is precisely what this one does: it reads foreground app change events, so it knows which app you have opened, and in Hard Mode it can close a monitored app when your time is up. It cannot read the content of your screen, see what you type, or record audio. It only acts on the apps you have chosen, in the mode you have chosen." },
+      { t: "p", v: "Android shows a strong warning when you enable any accessibility service, and it is right to. Here is precisely what this one does: it reads foreground app change events, so it knows which app you have opened, and in Hard Mode it can close a monitored app when your time is up. It cannot read the content of your screen, see what you type, or record audio. It only acts on the apps you have chosen, in the mode you have chosen. It is required for Hard Mode. In Soft Mode it is optional: without it, the app uses usage access to notice when a monitored app opens." },
 
       { t: "h2", v: "Your choices" },
       { t: "ul", v: [
