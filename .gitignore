@@ -1,0 +1,5 @@
+dist/
+_backup-*/
+.claude/
+node_modules/
+*.bak.js
