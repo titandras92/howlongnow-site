@@ -89,3 +89,5 @@ main{display:block}
 }
 
 .updated{color:#A9BCAD;font-size:.9rem;margin:1.25rem 0 0}
+.site-foot .langs{font-size:.9rem;margin:0 0 1rem;color:#A9BCAD}
+.site-foot .langs strong{color:var(--mist);font-weight:600}

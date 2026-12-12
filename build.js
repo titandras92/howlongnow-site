@@ -1,22 +1,38 @@
-// Static site generator for howlongnow.app.
+﻿// Static site generator for howlongnow.app.
 // Reads src/content.js, writes dist/. Everything in dist/ is generated,
 // edit src/content.js instead.
 
 const fs = require("fs");
 const path = require("path");
-const { site, pages } = require("./src/content.js");
+const { site, pages: enPages } = require("./src/content.js");
+// Translated pages (home and how it works) live in src/i18n/<lang>.js and are served under /<lang>/.
+const LANGS = ["de", "es", "fr", "it", "pt-br", "nl", "pl"]
+  .filter((l) => fs.existsSync(path.join(__dirname, "src", "i18n", `${l}.js`)))
+  .map((l) => require(`./src/i18n/${l}.js`));
+const EN_UI = {
+  code: "en", hreflang: "en", name: "English", hl: "en",
+  nav: { home: "Home", how: "How it works", about: "About" },
+  foot: { get: "Get How Long Now on Google Play", privacy: "Privacy", terms: "Terms", del: "Delete your data", contact: "Contact",
+          made: "Made by", indep: "is an independent app, not affiliated with Google.", updated: "Last updated" }
+};
+enPages.forEach((p) => { p.ui = EN_UI; p.path = p.slug; });
+LANGS.forEach((L) => L.pages.forEach((p) => { p.ui = L.ui; p.path = p.slug ? `${L.ui.code}/${p.slug}` : L.ui.code; }));
+const pages = enPages.concat(...LANGS.map((L) => L.pages));
+const UIS = [EN_UI].concat(LANGS.map((L) => L.ui));
 
 const OUT = path.join(__dirname, "dist");
 const warnings = [];
 
 const esc = (s) => String(s).replace(/&(?!#?\w+;)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const abs = (p) => site.url + (p.startsWith("/") ? p : "/" + p);
-const pageUrl = (slug) => (slug ? `${site.url}/${slug}/` : `${site.url}/`);
+const pageUrl = (p) => (p ? `${site.url}/${p}/` : `${site.url}/`);
+// Same page in every language that has it (matched by slug), for hreflang and the language links.
+const versions = (page) => pages.filter((q) => q.slug === page.slug && (q.ui.code === "en" || LANGS.some((L) => L.ui === q.ui)));
 // GitHub Pages serves /slug/index.html and 301-redirects /slug to /slug/, so every internal link,
 // canonical and sitemap entry uses the trailing slash to avoid redirect hops for crawlers.
-const SLUGS = pages.map((p) => p.slug).filter(Boolean);
+const SLUGS = pages.map((p) => p.path).filter(Boolean);
 const slashLinks = (html) => html.replace(new RegExp(`href="/(${SLUGS.join("|")})"`, "g"), 'href="/$1/"');
-const playLink = (medium) => `${site.playUrl}&amp;referrer=${encodeURIComponent(`utm_source=howlongnow.app&utm_medium=${medium}`)}`;
+const playLink = (medium, ui) => `${site.playUrl}${ui && ui.code !== "en" ? `&amp;hl=${ui.hl}` : ""}&amp;referrer=${encodeURIComponent(`utm_source=howlongnow.app&utm_medium=${medium}${ui && ui.code !== "en" ? "_" + ui.code : ""}`)}`;
 
 function jsonLd(page) {
   const org = {
@@ -62,10 +78,10 @@ function jsonLd(page) {
   if (page.slug) {
     graph.push({
       "@type": "Article",
-      "@id": `${pageUrl(page.slug)}#article`,
+      "@id": `${pageUrl(page.path)}#article`,
       headline: page.searchTitle,
       description: page.description,
-      url: pageUrl(page.slug),
+      url: pageUrl(page.path), inLanguage: page.ui.hreflang,
       author: { "@type": "Person", name: site.author.name, sameAs: site.author.sameAs },
       publisher: { "@id": `${site.url}/#org` }
     });
@@ -114,26 +130,39 @@ function renderPage(page) {
 
   // House style: no em or en dashes anywhere in the copy. Use full stops,
   // commas or colons instead. Checked at build time so it cannot drift back in.
-  const dash = JSON.stringify(page).match(/[–—]/g);
-  if (dash) warnings.push(`DASH ${dash.length} em/en dash(es) in /${page.slug} copy`);
+  const { ui: _ui, ...copy } = page;
+  const dash = JSON.stringify(copy).match(/[–—]/g);
+  if (dash) warnings.push(`DASH ${dash.length} em/en dash(es) in /${page.path} copy`);
 
-  const nav = NAV.map(([href, label]) =>
-    `<a href="${href}"${(href === "/" ? page.slug === "" : "/" + page.slug === href) ? ' aria-current="page"' : ""}>${label}</a>`
+  const ui = page.ui;
+  const base = ui.code === "en" ? "" : `/${ui.code}`;
+  const navItems = [[`${base}/`, ui.nav.home, ""], [`${base}/how-it-works/`, ui.nav.how, "how-it-works"], ["/about/", ui.nav.about, "about"]];
+  const nav = navItems.map(([href, label, slug]) =>
+    `<a href="${href}"${page.slug === slug && (slug === "about" ? ui.code === "en" : true) ? ' aria-current="page"' : ""}>${esc(label)}</a>`
   ).join("");
+  const vers = versions(page);
+  const alternates = vers.length > 1
+    ? vers.map((v) => `<link rel="alternate" hreflang="${v.ui.hreflang}" href="${pageUrl(v.path)}">`).join("\n") +
+      `\n<link rel="alternate" hreflang="x-default" href="${pageUrl(page.slug)}">`
+    : "";
+  const langLinks = vers.length > 1
+    ? `<p class="langs">${vers.map((v) => v.ui === ui ? `<strong>${esc(v.ui.name)}</strong>` : `<a href="/${v.path ? v.path + "/" : ""}" hreflang="${v.ui.hreflang}" lang="${v.ui.hreflang}">${esc(v.ui.name)}</a>`).join(" · ")}</p>`
+    : "";
 
   return `<!doctype html>
-<html lang="en">
+<html lang="${ui.hreflang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(page.description)}">
-<link rel="canonical" href="${pageUrl(page.slug)}">
+<link rel="canonical" href="${pageUrl(page.path)}">
+${alternates}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(site.name)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(page.description)}">
-<meta property="og:url" content="${pageUrl(page.slug)}">
+<meta property="og:url" content="${pageUrl(page.path)}">
 <meta property="og:image" content="${abs(site.ogImage)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/img/icon.png">
@@ -142,24 +171,25 @@ function renderPage(page) {
 </head>
 <body>
 <header class="site-head">
-  <a class="brand" href="/"><img src="/img/icon.png" alt="" width="32" height="32"><span>${esc(site.name)}</span></a>
+  <a class="brand" href="${base}/"><img src="/img/icon.png" alt="" width="32" height="32"><span>${esc(site.name)}</span></a>
   <nav>${nav}</nav>
 </header>
 <main>
   <section class="hero">
     <h1>${esc(page.hero.heading)}</h1>
     ${page.hero.sub ? `<p class="lede">${page.hero.sub}</p>` : ""}
-    ${page.hero.cta ? `<a class="btn" href="${playLink("hero")}">${esc(page.hero.cta)}</a>` : ""}
-    ${page.updated ? `<p class="updated">Last updated ${esc(page.updated)}</p>` : ""}
+    ${page.hero.cta ? `<a class="btn" href="${playLink("hero", ui)}">${esc(page.hero.cta)}</a>` : ""}
+    ${page.updated ? `<p class="updated">${ui.foot.updated} ${esc(page.updated)}</p>` : ""}
   </section>
   <section class="prose">
       ${renderBlocks(page.body)}
   </section>
 </main>
 <footer class="site-foot">
-  <p><a class="btn btn-sm" href="${playLink("footer")}">Get How Long Now on Google Play</a></p>
-  <nav><a href="/">Home</a><a href="/how-it-works">How it works</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/delete-data">Delete your data</a><a href="/contact">Contact</a></nav>
-  <p class="fine">Made by <a href="https://linktr.ee/titas_tales">${esc(site.author.name)}</a>. ${esc(site.name)} is an independent app, not affiliated with Google.</p>
+  <p><a class="btn btn-sm" href="${playLink("footer", ui)}">${esc(ui.foot.get)}</a></p>
+  <nav><a href="${base}/">${esc(ui.nav.home)}</a><a href="${base}/how-it-works/">${esc(ui.nav.how)}</a><a href="/about/">${esc(ui.nav.about)}</a><a href="/privacy/">${esc(ui.foot.privacy)}</a><a href="/terms/">${esc(ui.foot.terms)}</a><a href="/delete-data/">${esc(ui.foot.del)}</a><a href="/contact/">${esc(ui.foot.contact)}</a></nav>
+  ${langLinks}
+  <p class="fine">${esc(ui.foot.made)} <a href="https://linktr.ee/titas_tales">${esc(site.author.name)}</a>. ${esc(site.name)} ${esc(ui.foot.indep)}</p>
 </footer>
 </body>
 </html>
@@ -171,7 +201,7 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
 for (const page of pages) {
-  const dir = page.slug ? path.join(OUT, page.slug) : OUT;
+  const dir = page.path ? path.join(OUT, page.path) : OUT;
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "index.html"), slashLinks(renderPage(page)));
 }
@@ -184,7 +214,7 @@ const today = new Date().toISOString().slice(0, 10);
 fs.writeFileSync(path.join(OUT, "sitemap.xml"),
 `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${pages.map((p) => `  <url><loc>${pageUrl(p.slug)}</loc><lastmod>${today}</lastmod><priority>${p.slug ? "0.8" : "1.0"}</priority></url>`).join("\n")}
+${pages.map((p) => `  <url><loc>${pageUrl(p.path)}</loc><lastmod>${today}</lastmod><priority>${p.path ? "0.8" : "1.0"}</priority></url>`).join("\n")}
 </urlset>
 `);
 
@@ -196,6 +226,6 @@ Sitemap: ${site.url}/sitemap.xml
 `);
 
 console.log(`Built ${pages.length} pages -> dist/`);
-pages.forEach((p) => console.log(`  ${pageUrl(p.slug)}  [title ${p.searchTitle.length}, desc ${p.description.length}]`));
+pages.forEach((p) => console.log(`  ${pageUrl(p.path)}  [title ${p.searchTitle.length}, desc ${p.description.length}]`));
 if (warnings.length) { console.log("\nWARNINGS:"); warnings.forEach((w) => console.log("  ! " + w)); }
 else console.log("\nAll titles <=60 and descriptions <=160.");
