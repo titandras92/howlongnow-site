@@ -91,3 +91,9 @@ main{display:block}
 .updated{color:#A9BCAD;font-size:.9rem;margin:1.25rem 0 0}
 .site-foot .langs{font-size:.9rem;margin:0 0 1rem;color:#A9BCAD}
 .site-foot .langs strong{color:var(--mist);font-weight:600}
+.prose ol{max-width:64ch;padding-left:1.4em}
+.prose ol li{margin:.45em 0}
+.guide-list{list-style:none;padding:0}
+.guide-list li{margin:0 0 1.1em}
+.guide-list a strong{font-size:1.05em}
+.sources{font-size:.92em}
