@@ -126,4 +126,6 @@ const pages = [
 
 const legalPages = require("./pages-legal.js");
 
-module.exports = { site, pages: pages.concat(legalPages) };
+const guidePages = require("./guides.js");
+
+module.exports = { site, pages: pages.concat(guidePages, legalPages) };

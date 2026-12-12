@@ -1,4 +1,4 @@
-﻿// Static site generator for howlongnow.app.
+// Static site generator for howlongnow.app.
 // Reads src/content.js, writes dist/. Everything in dist/ is generated,
 // edit src/content.js instead.
 
@@ -82,6 +82,7 @@ function jsonLd(page) {
       headline: page.searchTitle,
       description: page.description,
       url: pageUrl(page.path), inLanguage: page.ui.hreflang,
+      ...(page.iso ? { datePublished: page.iso, dateModified: page.iso } : {}),
       author: { "@type": "Person", name: site.author.name, sameAs: site.author.sameAs },
       publisher: { "@id": `${site.url}/#org` }
     });
@@ -96,6 +97,14 @@ function renderBlocks(blocks) {
       case "p": return `<p>${b.v}</p>`;
       case "ul": return `<ul>${b.v.map((li) => `<li>${li}</li>`).join("")}</ul>`;
       case "callout": return `<p class="callout">${b.v}</p>`;
+      case "ol": return `<ol>${b.v.map((li) => `<li>${li}</li>`).join("")}</ol>`;
+      case "cta": return `<p class="callout">How Long Now is free on Google Play, with no ads and no account.</p>\n      <p><a class="btn" href="${playLink(b.medium)}">Get How Long Now on Google Play</a></p>`;
+      case "sources": return `<h2>Sources</h2><ul class="sources">${b.v.map(([t, u]) => `<li><a href="${u}" rel="nofollow noopener">${esc(t)}</a></li>`).join("")}</ul>`;
+      case "related": case "guidelist": {
+        const items = b.v.map((s) => enPages.find((p) => p.slug === s)).filter(Boolean);
+        const list = `<ul class="guide-list">${items.map((p) => `<li><a href="/${p.slug}"><strong>${esc(p.hero.heading.replace(/\.$/, ""))}</strong></a><br>${esc(p.card || p.description)}</li>`).join("")}</ul>`;
+        return b.t === "related" ? `<h2>More guides</h2>${list}<p><a href="/guides">All guides</a></p>` : list;
+      }
       case "shot":
         return `<figure class="shot"><img src="${b.src}" alt="${esc(b.alt)}" loading="lazy" width="1080" height="1920"></figure>`;
       case "shots":
@@ -136,9 +145,10 @@ function renderPage(page) {
 
   const ui = page.ui;
   const base = ui.code === "en" ? "" : `/${ui.code}`;
-  const navItems = [[`${base}/`, ui.nav.home, ""], [`${base}/how-it-works/`, ui.nav.how, "how-it-works"], ["/about/", ui.nav.about, "about"]];
+  const navItems = [[`${base}/`, ui.nav.home, ""], [`${base}/how-it-works/`, ui.nav.how, "how-it-works"]]
+    .concat(ui.code === "en" ? [["/guides/", "Guides", "guides"]] : [], [["/about/", ui.nav.about, "about"]]);
   const nav = navItems.map(([href, label, slug]) =>
-    `<a href="${href}"${page.slug === slug && (slug === "about" ? ui.code === "en" : true) ? ' aria-current="page"' : ""}>${esc(label)}</a>`
+    `<a href="${href}"${(page.slug === slug || (slug === "guides" && page.slug.startsWith("guides/"))) && (slug === "about" ? ui.code === "en" : true) ? ' aria-current="page"' : ""}>${esc(label)}</a>`
   ).join("");
   const vers = versions(page);
   const alternates = vers.length > 1
@@ -187,7 +197,7 @@ ${alternates}
 </main>
 <footer class="site-foot">
   <p><a class="btn btn-sm" href="${playLink("footer", ui)}">${esc(ui.foot.get)}</a></p>
-  <nav><a href="${base}/">${esc(ui.nav.home)}</a><a href="${base}/how-it-works/">${esc(ui.nav.how)}</a><a href="/about/">${esc(ui.nav.about)}</a><a href="/privacy/">${esc(ui.foot.privacy)}</a><a href="/terms/">${esc(ui.foot.terms)}</a><a href="/delete-data/">${esc(ui.foot.del)}</a><a href="/contact/">${esc(ui.foot.contact)}</a></nav>
+  <nav><a href="${base}/">${esc(ui.nav.home)}</a><a href="${base}/how-it-works/">${esc(ui.nav.how)}</a>${ui.code === "en" ? '<a href="/guides/">Guides</a>' : ""}<a href="/about/">${esc(ui.nav.about)}</a><a href="/privacy/">${esc(ui.foot.privacy)}</a><a href="/terms/">${esc(ui.foot.terms)}</a><a href="/delete-data/">${esc(ui.foot.del)}</a><a href="/contact/">${esc(ui.foot.contact)}</a></nav>
   ${langLinks}
   <p class="fine">${esc(ui.foot.made)} <a href="https://linktr.ee/titas_tales">${esc(site.author.name)}</a>. ${esc(site.name)} ${esc(ui.foot.indep)}</p>
 </footer>
