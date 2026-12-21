@@ -4,7 +4,12 @@
 
 const fs = require("fs");
 const path = require("path");
-const { site, pages: enPages } = require("./src/content.js");
+const { site, pages: contentPages } = require("./src/content.js");
+// Developer blog (English only): index, posts and release notes. See src/blog.js.
+const blogPages = fs.existsSync(path.join(__dirname, "src", "blog.js")) ? require("./src/blog.js") : [];
+const enPages = contentPages.concat(blogPages);
+// Blog posts, newest first (the index and the feed use this).
+const POSTS = blogPages.filter((p) => p.blog).sort((a, b) => b.iso.localeCompare(a.iso));
 // Translated pages (home and how it works) live in src/i18n/<lang>.js and are served under /<lang>/.
 const LANGS = ["de", "es", "fr", "it", "pt-br", "nl", "pl"]
   .filter((l) => fs.existsSync(path.join(__dirname, "src", "i18n", `${l}.js`)))
@@ -77,8 +82,9 @@ function jsonLd(page) {
   }
   if (page.slug) {
     graph.push({
-      "@type": "Article",
+      "@type": page.blog ? "BlogPosting" : "Article",
       "@id": `${pageUrl(page.path)}#article`,
+      ...(page.image ? { image: abs(page.image) } : {}),
       headline: page.searchTitle,
       description: page.description,
       url: pageUrl(page.path), inLanguage: page.ui.hreflang,
@@ -105,11 +111,18 @@ function renderBlocks(blocks) {
         const list = `<ul class="guide-list">${items.map((p) => `<li><a href="/${p.slug}"><strong>${esc(p.hero.heading.replace(/\.$/, ""))}</strong></a><br>${esc(p.card || p.description)}</li>`).join("")}</ul>`;
         return b.t === "related" ? `<h2>More guides</h2>${list}<p><a href="/guides">All guides</a></p>` : list;
       }
+      case "postlist":
+        return `<ul class="post-list">${POSTS.map((p) => `<li><time datetime="${p.iso}">${esc(p.date)}</time><a href="/${p.slug}"><strong>${esc(p.hero.heading.replace(/\.$/, ""))}</strong></a><br>${esc(p.card || p.description)}</li>`).join("")}</ul>`;
+      case "ba": {
+        // Before and after pair: same screen, old look left, new look right.
+        const fig = (i, label) => `<figure><img src="${i.src}" alt="${esc(i.alt)}" loading="lazy" width="720" height="1600"><figcaption>${label}</figcaption></figure>`;
+        return `<div class="ba">${fig(b.before, b.beforeLabel || "Before (November 2026)")}${fig(b.after, b.afterLabel || "After (December 2026)")}</div>${b.note ? `<p class="ba-note">${esc(b.note)}</p>` : ""}`;
+      }
       case "shot":
         return `<figure class="shot"><img src="${b.src}" alt="${esc(b.alt)}" loading="lazy" width="1080" height="1920"></figure>`;
       case "shots":
         return `<div class="shots">${b.items.map((i) =>
-          `<figure><img src="${i.src}" alt="${esc(i.alt)}" loading="lazy" width="1080" height="1920"><figcaption>${esc(i.cap)}</figcaption></figure>`
+          `<figure><img src="${i.src}" alt="${esc(i.alt)}" loading="lazy" width="${i.w || 1080}" height="${i.h || 1920}"><figcaption>${esc(i.cap)}</figcaption></figure>`
         ).join("")}</div>`;
       case "author": {
         // Only render the photo if the file actually exists. A missing real photo
@@ -146,9 +159,9 @@ function renderPage(page) {
   const ui = page.ui;
   const base = ui.code === "en" ? "" : `/${ui.code}`;
   const navItems = [[`${base}/`, ui.nav.home, ""], [`${base}/how-it-works/`, ui.nav.how, "how-it-works"]]
-    .concat(ui.code === "en" ? [["/guides/", "Guides", "guides"]] : [], [["/about/", ui.nav.about, "about"]]);
+    .concat(ui.code === "en" ? [["/guides/", "Guides", "guides"], ["/blog/", "Blog", "blog"]] : [], [["/about/", ui.nav.about, "about"]]);
   const nav = navItems.map(([href, label, slug]) =>
-    `<a href="${href}"${(page.slug === slug || (slug === "guides" && page.slug.startsWith("guides/"))) && (slug === "about" ? ui.code === "en" : true) ? ' aria-current="page"' : ""}>${esc(label)}</a>`
+    `<a href="${href}"${(page.slug === slug || ((slug === "guides" || slug === "blog") && page.slug.startsWith(slug + "/"))) && (slug === "about" ? ui.code === "en" : true) ? ' aria-current="page"' : ""}>${esc(label)}</a>`
   ).join("");
   const vers = versions(page);
   const alternates = vers.length > 1
@@ -168,15 +181,16 @@ function renderPage(page) {
 <meta name="description" content="${esc(page.description)}">
 <link rel="canonical" href="${pageUrl(page.path)}">
 ${alternates}
-<meta property="og:type" content="website">
+<meta property="og:type" content="${page.blog ? "article" : "website"}">
 <meta property="og:site_name" content="${esc(site.name)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(page.description)}">
 <meta property="og:url" content="${pageUrl(page.path)}">
-<meta property="og:image" content="${abs(site.ogImage)}">
+<meta property="og:image" content="${abs(page.image || site.ogImage)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/img/icon.png">
 <link rel="stylesheet" href="/style.css">
+${page.slug === "blog" || page.blog ? `<link rel="alternate" type="application/atom+xml" title="${esc(site.name)} developer blog" href="/blog/feed.xml">` : ""}
 <script type="application/ld+json">${jsonLd(page)}</script>
 </head>
 <body>
@@ -190,6 +204,7 @@ ${alternates}
     ${page.hero.sub ? `<p class="lede">${page.hero.sub}</p>` : ""}
     ${page.hero.cta ? `<a class="btn" href="${playLink("hero", ui)}">${esc(page.hero.cta)}</a>` : ""}
     ${page.updated ? `<p class="updated">${ui.foot.updated} ${esc(page.updated)}</p>` : ""}
+    ${page.blog ? `<p class="updated">${page.updatedNote ? "Last updated" : "Posted"} <time datetime="${page.iso}">${esc(page.date)}</time> · By ${esc(page.byline)}</p>` : ""}
   </section>
   <section class="prose">
       ${renderBlocks(page.body)}
@@ -197,7 +212,7 @@ ${alternates}
 </main>
 <footer class="site-foot">
   <p><a class="btn btn-sm" href="${playLink("footer", ui)}">${esc(ui.foot.get)}</a></p>
-  <nav><a href="${base}/">${esc(ui.nav.home)}</a><a href="${base}/how-it-works/">${esc(ui.nav.how)}</a>${ui.code === "en" ? '<a href="/guides/">Guides</a>' : ""}<a href="/about/">${esc(ui.nav.about)}</a><a href="/privacy/">${esc(ui.foot.privacy)}</a><a href="/terms/">${esc(ui.foot.terms)}</a><a href="/delete-data/">${esc(ui.foot.del)}</a><a href="/contact/">${esc(ui.foot.contact)}</a></nav>
+  <nav><a href="${base}/">${esc(ui.nav.home)}</a><a href="${base}/how-it-works/">${esc(ui.nav.how)}</a>${ui.code === "en" ? '<a href="/guides/">Guides</a><a href="/blog/">Blog</a>' : ""}<a href="/about/">${esc(ui.nav.about)}</a><a href="/privacy/">${esc(ui.foot.privacy)}</a><a href="/terms/">${esc(ui.foot.terms)}</a><a href="/delete-data/">${esc(ui.foot.del)}</a><a href="/contact/">${esc(ui.foot.contact)}</a></nav>
   ${langLinks}
   <p class="fine">${esc(ui.foot.made)} <a href="https://linktr.ee/titas_tales">${esc(site.author.name)}</a>. ${esc(site.name)} ${esc(ui.foot.indep)}</p>
 </footer>
@@ -234,6 +249,29 @@ Allow: /
 
 Sitemap: ${site.url}/sitemap.xml
 `);
+
+// Atom feed for the blog, so updates can be followed in a reader.
+if (POSTS.length) {
+  const x = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  fs.writeFileSync(path.join(OUT, "blog", "feed.xml"),
+`<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>${x(site.name)} developer blog</title>
+  <link href="${site.url}/blog/"/>
+  <link rel="self" href="${site.url}/blog/feed.xml"/>
+  <id>${site.url}/blog/</id>
+  <updated>${POSTS[0].iso}T12:00:00Z</updated>
+  <author><name>${x(site.author.name)}</name></author>
+${POSTS.map((p) => `  <entry>
+    <title>${x(p.hero.heading.replace(/\.$/, ""))}</title>
+    <link href="${pageUrl(p.slug)}"/>
+    <id>${pageUrl(p.slug)}</id>
+    <updated>${p.iso}T12:00:00Z</updated>
+    <summary>${x(p.card || p.description)}</summary>
+  </entry>`).join("\n")}
+</feed>
+`);
+}
 
 console.log(`Built ${pages.length} pages -> dist/`);
 pages.forEach((p) => console.log(`  ${pageUrl(p.path)}  [title ${p.searchTitle.length}, desc ${p.description.length}]`));
