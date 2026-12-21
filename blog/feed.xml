@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>How Long Now developer blog</title>
+  <link href="https://howlongnow.app/blog/"/>
+  <link rel="self" href="https://howlongnow.app/blog/feed.xml"/>
+  <id>https://howlongnow.app/blog/</id>
+  <updated>2026-12-21T12:00:00Z</updated>
+  <author><name>Andrea Bolognese</name></author>
+  <entry>
+    <title>Before and after: the app a month apart</title>
+    <link href="https://howlongnow.app/blog/before-and-after-december-2026/"/>
+    <id>https://howlongnow.app/blog/before-and-after-december-2026/</id>
+    <updated>2026-12-21T12:00:00Z</updated>
+    <summary>The same app, a month apart. A new look, a weekly report, a morning recap and a daily allowance.</summary>
+  </entry>
+  <entry>
+    <title>Release notes</title>
+    <link href="https://howlongnow.app/blog/release-notes/"/>
+    <id>https://howlongnow.app/blog/release-notes/</id>
+    <updated>2026-12-21T12:00:00Z</updated>
+    <summary>Every version of How Long Now and what it changed, newest first.</summary>
+  </entry>
+</feed>

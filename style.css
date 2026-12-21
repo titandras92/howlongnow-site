@@ -97,3 +97,16 @@ main{display:block}
 .guide-list li{margin:0 0 1.1em}
 .guide-list a strong{font-size:1.05em}
 .sources{font-size:.92em}
+
+/* developer blog */
+.post-list{list-style:none;padding:0;max-width:64ch}
+.post-list li{margin:0 0 1.5em}
+.post-list time{display:block;color:var(--muted);font-size:.9rem}
+.post-list a strong{font-size:1.1em}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;max-width:34rem;margin:1.5rem 0 .5rem}
+.ba figure{margin:0}
+.ba img{border-radius:14px;border:1px solid var(--line);background:#fff}
+.ba figcaption{color:var(--muted);font-size:.9rem;margin-top:.5rem}
+.ba figure:last-child figcaption{color:var(--forest);font-weight:600}
+.ba-note{color:var(--muted);font-size:.93rem;margin-top:0}
+.updated time{color:inherit}
