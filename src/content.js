@@ -10,7 +10,7 @@ const site = {
     "An Android app that asks how long you want to stay before you open an app, then keeps a quiet timer. Decided up front, not tracked afterwards.",
   playUrl: "https://play.google.com/store/apps/details?id=com.titastales.howlongnow",
   // New file name whenever the logo or share image changes: browsers and link previews cache by name.
-  logo: "/img/logo-2026.png",
+  logo: "/img/logo-2026-12.png",
   ogImage: "/img/feature-2026.jpg",
   contactEmail: "titandras@gmail.com",
   author: {

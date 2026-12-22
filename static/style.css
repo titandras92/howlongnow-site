@@ -26,7 +26,6 @@ h2{font-size:clamp(1.35rem,2.6vw,1.75rem);margin-top:2.4rem}
 .site-head>*{max-width:none}
 .site-head{padding-inline:max(1.25rem,calc((100% - var(--wrap))/2))}
 .brand{display:flex;align-items:center;gap:.6rem;color:var(--mist);text-decoration:none;font-weight:600}
-.brand img{border-radius:8px}
 .site-head nav{display:flex;gap:1.25rem;flex-wrap:wrap}
 .site-head nav a{color:var(--mist);opacity:.82;text-decoration:none;font-size:.95rem}
 .site-head nav a:hover,.site-head nav a[aria-current]{opacity:1;text-decoration:underline}
