@@ -45,6 +45,7 @@ function jsonLd(page) {
     "@id": `${site.url}/#org`,
     name: site.name,
     url: `${site.url}/`,
+    logo: abs(site.logo),
     description: site.description,
     founder: {
       "@type": "Person",
@@ -74,7 +75,7 @@ function jsonLd(page) {
       url: `${site.url}/`,
       downloadUrl: site.playUrl,
       installUrl: site.playUrl,
-      image: `${site.url}/img/feature.jpg`,
+      image: abs(site.ogImage),
       offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
       author: { "@id": `${site.url}/#org` },
       publisher: { "@id": `${site.url}/#org` }
@@ -188,14 +189,16 @@ ${alternates}
 <meta property="og:url" content="${pageUrl(page.path)}">
 <meta property="og:image" content="${abs(page.image || site.ogImage)}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/img/icon.png">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="${site.logo.replace(".png", "-192.png")}">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/style.css">
 ${page.slug === "blog" || page.blog ? `<link rel="alternate" type="application/atom+xml" title="${esc(site.name)} developer blog" href="/blog/feed.xml">` : ""}
 <script type="application/ld+json">${jsonLd(page)}</script>
 </head>
 <body>
 <header class="site-head">
-  <a class="brand" href="${base}/"><img src="/img/icon.png" alt="" width="32" height="32"><span>${esc(site.name)}</span></a>
+  <a class="brand" href="${base}/"><img src="${site.logo.replace(".png", "-192.png")}" alt="" width="32" height="32"><span>${esc(site.name)}</span></a>
   <nav>${nav}</nav>
 </header>
 <main>
